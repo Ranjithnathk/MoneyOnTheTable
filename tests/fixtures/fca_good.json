@@ -1,0 +1,55 @@
+{
+  "produced_by": "TEST FIXTURE (hand-transcribed by Claude Code from the PDFs; not Grok Bot output)",
+  "source_label": "SIMULATED",
+  "created_on": "2026-12-05",
+  "reports": [
+    {
+      "file": "BPS-049_consultant_A_2024-10-17.pdf",
+      "building_id": "BPS-049",
+      "firm": "Harborline Facilities Consulting (fictional)",
+      "consultant": "A",
+      "site_visit_date": "2024-10-17",
+      "rating_scale": "1-5 scale: 1 Excellent, 2 Good, 3 Fair, 4 Poor, 5 Critical",
+      "findings": [
+        {"system": "Roof", "original_rating": "4", "normalized_1_to_5": 4,
+         "conversion_reason": "Already on the 1-5 scale where 5 is worst.",
+         "deficiency": "Original 1998 built-up membrane at end of life; active leaks over the third-floor classrooms and gym"},
+        {"system": "Cooling", "original_rating": "5", "normalized_1_to_5": 5,
+         "conversion_reason": "Already on the 1-5 scale where 5 is worst.",
+         "deficiency": "No cooling; classrooms exceed 85F in June"}
+      ]
+    },
+    {
+      "file": "BPS-007_consultant_B_2024-03-13.pdf",
+      "building_id": "BPS-007",
+      "firm": "Commonwealth Building Diagnostics (fictional)",
+      "consultant": "B",
+      "site_visit_date": "2024-03-13",
+      "rating_scale": "Good / Fair / Poor / Failed",
+      "findings": [
+        {"system": "Controls / building automation", "original_rating": "Failed", "normalized_1_to_5": 5,
+         "conversion_reason": "Failed is the worst word on a 4-word scale; maps to 5 Critical.",
+         "deficiency": "Pneumatic controls; no central monitoring"},
+        {"system": "Boiler / heating plant", "original_rating": "Fair", "normalized_1_to_5": 3,
+         "conversion_reason": "Fair maps to 3 Fair.",
+         "deficiency": "Refractory deterioration; one of two boilers out of service"}
+      ]
+    },
+    {
+      "file": "BPS-022A_consultant_C_2025-02-06.pdf",
+      "building_id": "BPS-022A",
+      "firm": "Granite Peak Asset Advisors (fictional)",
+      "consultant": "C",
+      "site_visit_date": "2025-02-06",
+      "rating_scale": "Percent of expected service life remaining",
+      "findings": [
+        {"system": "Exterior walls & masonry", "original_rating": "0%", "normalized_1_to_5": 5,
+         "conversion_reason": "No service life remaining; maps to 5 Critical.",
+         "deficiency": "Spalled brick and cracked lintels above windows"},
+        {"system": "Roof", "original_rating": "20%", "normalized_1_to_5": 4,
+         "conversion_reason": "20% life remaining with active leaks; maps to 4 Poor.",
+         "deficiency": "Active leaks at the cafeteria; ceiling tiles stained below"}
+      ]
+    }
+  ]
+}

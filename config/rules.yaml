@@ -1,0 +1,317 @@
+# Eligibility rules for the MSBA screen. Phase 2.
+#
+# Every rule has a `source`. A value with no source in the documents has `assumption: true`,
+# and the app must show it as an assumption.
+# `data_note` explains how we turned a rule in the documents into columns in our data.
+# That mapping is our interpretation, even when the threshold itself is sourced.
+#
+# Source short names (all in DATA_DIR/rules/):
+#   CMR   = PUBLIC_963_cmr_2_msba_regulations.pdf (963 CMR 2.00, unofficial version incl. May 10, 2024 revisions)
+#   GUIDE = PUBLIC_msba_statement_of_interest_user_guide.pdf (SOI System User Guide)
+#   RT25  = PUBLIC_msba_soi_process_roundtable_2025-01.pdf (Superintendent Roundtable, Jan 21, 2025)
+#   NOTES = DERIVED_msba_process_notes.md
+#
+# Check format:
+#   leaf:     {file: <loader>, system: <SYSTEM_KEY>, column: <exact column>, op: <op>, value: <v>}
+#             {derived: <name computed in src/rules.py>, op: <op>, value: <v>}
+#   combine:  {all: [checks]} or {any: [checks]}
+#   none:     {manual: true}    -> cannot be checked from our data; shown as "not checked"
+#   ops: "<=", "<", ">=", ">", "==", "!=", "in", "not_in", "is_null_or_<", "not_true"
+# A rule with `required: false` is shown in the checklist but does not decide pass/fail.
+# Missing data on a required rule gives "unknown". The building then goes to the verify list, not into the program.
+
+msba_scope:
+  verified_on: null          # filled when the team checks the MSBA SOI FAQ web page
+  external_source: null      # EXTERNAL source URL, to be supplied by the team (do not add web content here)
+  programs:
+    ARP:
+      name: "Accelerated Repair Program"
+      covers: [roof, windows_doors, heat_pump_conversion]
+      in_existing_schools_only: true
+      source: "RT25 slide 18 ('The ARP considers roofs, windows/doors, and, new this year, heat pump conversions in existing school buildings'); RT25 slide 19; GUIDE p.33"
+      next_opening: "January 2027 (biennial)"
+      next_opening_source: "GUIDE p.33"
+      note: >
+        Boilers were in earlier ARP rounds (the MSBA pipeline has Boston boiler projects from 2016 to 2022, and NOTES
+        lists 'boiler replacement'), but RT25 and GUIDE list only roofs, windows/doors and heat pump conversions.
+        We follow the newer sources: boiler-only work is NOT ARP scope. SIMULATED_cost_options.csv MSBA_PATH text
+        '(roof, windows, boilers)' is simulated and is not used for scope.
+    CORE:
+      name: "Core Program"
+      covers: [new_construction, addition_renovation, major_repair]
+      source: "GUIDE p.33 ('The Core Program is intended for new construction, addition, and/or renovation projects'); RT25 slide 19 (project types incl. Major Repair); RT25 slide 18 (Core considers all school building deficiencies including enrollment and program deficiencies)"
+  minimum_project_cost_usd:
+    value: 250000
+    source: "CMR 2.03(2) (PDF p.8): estimated total budget less than $250,000 is not eligible; RT25 slide 12 (ARP: total project cost > $250,000)"
+    assumption: false
+
+# MSBA pipeline matching (src/pipeline.py). Thresholds follow BUILD_PLAN.md Phase 3.
+pipeline:
+  active_phases: [Eligibility Period, OPM Selection, Designer Selection, Feasibility Study, Schematic Design,
+                  Design Development, Approved Project Vote Pending, Construction]
+  completed_phases: [Building Complete, Closeout, Final Audit Approved]
+  active_phases_source: "Team definition: a building is 'in the MSBA pipeline' only while a project is not yet complete. Completed projects are shown as history."
+  active_phases_assumption: true
+  match_confidence_headline: 85
+  match_confidence_verify: 60
+  match_confidence_source: "BUILD_PLAN.md Phase 3 (team thresholds)"
+  match_confidence_assumption: true
+
+# Values that several rules use.
+constants:
+  as_of_year: 2026
+  windows_max_install_year: {value: 1996, source: "RT25 slide 11: Windows 30 years as of 2026 (installed in or before 1996)", assumption: false}
+  roof_max_install_year: {value: 2006, source: "RT25 slide 11: Roof 20 years as of 2026 (installed in or before 2006)", assumption: false}
+  hvac_before_year: {value: 2010, source: "RT25 slide 13: School opened or renovated, including HVAC replacement, before 2010", assumption: false}
+  heat_pump_roof_split_year: {value: 2011, source: "RT25 slide 13: Heat Pump Only = roof installed in or after 2011; Heat Pump and Roof = roof installed in or before 2011", assumption: false}
+  poor_condition_min: {value: 4, source: "Team assumption: 4 = Poor, 5 = Critical on our 1-5 scale. The MSBA ARP criteria are age-based, not condition-based.", assumption: true}
+  overcrowded_ratio: {value: 1.0, source: "CMR 2.15(5) requires certifying the school 'is not overcrowded'. The threshold enrollment > design capacity is a team assumption.", assumption: true}
+  core_fci_min: {value: 0.30, source: "Team assumption: FCI >= 0.30 signals renovation-scale need (Core) rather than single-system repair (ARP). No MSBA FCI threshold in rules/.", assumption: true}
+
+rules:
+  # ---------------- Common (apply to every program) ----------------
+  - rule_id: COMMON_IN_SCHOOL_USE
+    program: COMMON
+    description: "Building is an existing school used primarily for education"
+    check: {file: building_attributes, column: BUILDING_STATUS_SIM, op: "==", value: "Occupied - school"}
+    source: "CMR 2.15(4)(f) (PDF p.54): school 'is used primarily for educational purposes'; GUIDE p.26: SOIs only for existing schools; RT25 slide 18 ('existing school buildings')"
+    assumption: false
+    data_note: "Uses SIMULATED BUILDING_STATUS_SIM; only 'Occupied - school' counts."
+    required: true
+
+  - rule_id: COMMON_NOT_IN_MSBA_PIPELINE
+    program: COMMON
+    description: "Building has no active project in the MSBA pipeline"
+    check: {derived: in_msba_pipeline, op: "==", value: false}
+    source: "Team definition of Money on the Table (BUILD_PLAN.md section 1): state money is only 'left on the table' if the building is not already in the MSBA pipeline. Not an MSBA eligibility rule."
+    assumption: true
+    data_note: "Active phases are listed under pipeline.active_phases. Matched by DESE code in MSBA_ID, with rapidfuzz name match as fallback."
+    required: true
+
+  - rule_id: COMMON_NOT_CONSOLIDATION
+    program: COMMON
+    description: "School is not being considered for consolidation"
+    check: {manual: true}
+    source: "CMR 2.15(4)(e) (PDF p.54)"
+    assumption: false
+    data_note: "No consolidation data in DATA_DIR. Staff must confirm."
+    required: false
+
+  # ---------------- ARP: shared conditions ----------------
+  - rule_id: ARP_NOT_OVERCROWDED
+    program: ARP
+    description: "School is not overcrowded (SY2026 enrollment <= design capacity)"
+    check: {derived: enrollment_to_capacity, op: "<=", value: {const: overcrowded_ratio}}
+    source: "CMR 2.15(5) (PDF p.54): applicant shall certify the facility is not overcrowded"
+    assumption: true
+    data_note: "PUBLIC SY2026 enrollment / SIMULATED DESIGN_CAPACITY_SIM. If several buildings share one DESE code, we use school enrollment / total capacity of those buildings."
+    required: true
+
+  - rule_id: ARP_SUPPORTS_PROGRAM
+    program: ARP
+    description: "Building is capable of supporting the educational program"
+    check: {file: buildbps_2015, column: SMMA_FA_Building_suitability_school, op: "==", value: "Yes"}
+    source: "CMR 2.15(4)(c) and 2.15(5) (PDF p.54)"
+    assumption: false
+    data_note: "Uses the real BuildBPS 2015-16 suitability rating (PUBLIC). The rating is 10 years old."
+    required: true
+
+  # ---------------- ARP_ROOF ----------------
+  - rule_id: ARP_ROOF_AGE
+    program: ARP_ROOF
+    description: "Roof installed in or before 2006 (20+ years old as of 2026)"
+    check: {file: building_systems, system: roof, column: INSTALL_OR_LAST_REPLACED, op: "<=", value: {const: roof_max_install_year}}
+    source: "RT25 slide 11; CMR 2.15(3) and 2.15(4)(d) (PDF p.54): system age must meet the advertised criteria"
+    assumption: false
+    data_note: "SIMULATED install year. RT25 slide 11 allows partial replacement when only part of the system qualifies; not modeled."
+    required: true
+
+  - rule_id: ARP_ROOF_COST
+    program: ARP_ROOF
+    description: "Roof replacement cost is above $250,000"
+    check: {file: building_systems, system: roof, column: REPLACEMENT_COST_USD, op: ">", value: {const_scope: minimum_project_cost_usd}}
+    source: "CMR 2.03(2) (PDF p.8); RT25 slide 12"
+    assumption: false
+    data_note: "Uses SIMULATED system REPLACEMENT_COST_USD as the project cost estimate. Phase 3 re-checks the real capital plan amount."
+    required: true
+
+  - rule_id: ARP_ROOF_CONDITION
+    program: ARP_ROOF
+    description: "Roof in Poor or Critical condition (4-5)"
+    check: {file: building_systems, system: roof, column: CONDITION_1_TO_5, op: ">=", value: {const: poor_condition_min}}
+    source: "Team assumption (constants.poor_condition_min). Supports need; not an MSBA criterion."
+    assumption: true
+    required: false
+
+  # ---------------- ARP_WINDOWS_DOORS ----------------
+  - rule_id: ARP_WINDOWS_AGE
+    program: ARP_WINDOWS_DOORS
+    description: "Windows installed in or before 1996 (30+ years old as of 2026)"
+    check: {file: building_systems, system: windows_doors, column: INSTALL_OR_LAST_REPLACED, op: "<=", value: {const: windows_max_install_year}}
+    source: "RT25 slide 11; CMR 2.15(3) and 2.15(4)(d) (PDF p.54)"
+    assumption: false
+    data_note: "SIMULATED install year for 'Windows & exterior doors'. Partial replacement not modeled."
+    required: true
+
+  - rule_id: ARP_WINDOWS_COST
+    program: ARP_WINDOWS_DOORS
+    description: "Window/door replacement cost is above $250,000"
+    check: {file: building_systems, system: windows_doors, column: REPLACEMENT_COST_USD, op: ">", value: {const_scope: minimum_project_cost_usd}}
+    source: "CMR 2.03(2) (PDF p.8); RT25 slide 12"
+    assumption: false
+    data_note: "SIMULATED REPLACEMENT_COST_USD as cost estimate."
+    required: true
+
+  - rule_id: ARP_WINDOWS_CONDITION
+    program: ARP_WINDOWS_DOORS
+    description: "Windows/doors in Poor or Critical condition (4-5)"
+    check: {file: building_systems, system: windows_doors, column: CONDITION_1_TO_5, op: ">=", value: {const: poor_condition_min}}
+    source: "Team assumption (constants.poor_condition_min). Supports need; not an MSBA criterion."
+    assumption: true
+    required: false
+
+  # ---------------- ARP_HEAT_PUMP ----------------
+  - rule_id: ARP_HEAT_PUMP_WINDOWS_NEWER
+    program: ARP_HEAT_PUMP
+    description: "Windows installed after 1996 (heat pump track requires newer windows)"
+    check: {file: building_systems, system: windows_doors, column: INSTALL_OR_LAST_REPLACED, op: ">", value: {const: windows_max_install_year}}
+    source: "RT25 slide 13 (both 'Heat Pump Only' and 'Heat Pump and Roof' tracks)"
+    assumption: false
+    required: true
+
+  - rule_id: ARP_HEAT_PUMP_HVAC_BEFORE_2010
+    program: ARP_HEAT_PUMP
+    description: "School opened or last renovated (incl. HVAC) before 2010"
+    check:
+      all:
+        - {file: buildings, column: YEAR_BUILT, op: "<", value: {const: hvac_before_year}}
+        - {file: buildings, column: MSBA_YEAR_RENOVATED, op: "is_null_or_<", value: {const: hvac_before_year}}
+        - {file: building_systems, system: boiler, column: INSTALL_OR_LAST_REPLACED, op: "<", value: {const: hvac_before_year}}
+    source: "RT25 slide 13"
+    assumption: false
+    data_note: "Interpreted as YEAR_BUILT < 2010, no MSBA renovation in or after 2010, and SIMULATED boiler install year < 2010."
+    required: true
+
+  - rule_id: ARP_HEAT_PUMP_NOT_STEAM
+    program: ARP_HEAT_PUMP
+    description: "Heating distribution is not steam piping"
+    check: {derived: steam_evidence, op: "==", value: false}
+    source: "RT25 slide 13: 'Mechanical heating distribution is not supported by steam distribution piping'"
+    assumption: true
+    data_note: "We have no heating-type column. 'Steam' is detected from DEFICIENCY text (e.g. 'Steam traps failing') and steam work orders. No mention is treated as not steam. This is an assumption; staff must confirm."
+    required: true
+
+  - rule_id: ARP_HEAT_PUMP_COST
+    program: ARP_HEAT_PUMP
+    description: "Heating plant replacement cost is above $250,000"
+    check: {file: building_systems, system: boiler, column: REPLACEMENT_COST_USD, op: ">", value: {const_scope: minimum_project_cost_usd}}
+    source: "CMR 2.03(2) (PDF p.8); RT25 slide 12"
+    assumption: false
+    data_note: "SIMULATED boiler REPLACEMENT_COST_USD as a floor for a heat pump conversion cost."
+    required: true
+
+  - rule_id: ARP_HEAT_PUMP_PLANT_CONDITION
+    program: ARP_HEAT_PUMP
+    description: "Boiler / heating plant in Poor or Critical condition (4-5)"
+    check: {file: building_systems, system: boiler, column: CONDITION_1_TO_5, op: ">=", value: {const: poor_condition_min}}
+    source: "Team assumption (constants.poor_condition_min). Supports need; not an MSBA criterion."
+    assumption: true
+    required: false
+
+  # ---------------- CORE ----------------
+  - rule_id: CORE_RENOVATION_SCALE_NEED
+    program: CORE
+    description: "Facility condition index (FCI) is at least 0.30"
+    check: {file: building_attributes, column: FCI_SIM, op: ">=", value: {const: core_fci_min}}
+    source: "Team assumption (constants.core_fci_min). GUIDE p.33: Core is for new construction, addition and/or renovation."
+    assumption: true
+    data_note: "SIMULATED FCI_SIM (repair cost / replacement cost)."
+    required: true
+
+  - rule_id: CORE_STATUTORY_PRIORITY
+    program: CORE
+    description: "At least one statutory priority is supported by our data (SP1, SP2, SP4, SP5 or SP7)"
+    check:
+      any:
+        - {derived: sp1_critical_immediate_count, op: ">=", value: 1}
+        - {derived: enrollment_to_capacity, op: ">", value: {const: overcrowded_ratio}}
+        - {derived: projected_enrollment_to_capacity, op: ">", value: {const: overcrowded_ratio}}
+        - {derived: sp5_poor_energy_systems_count, op: ">=", value: 2}
+        - {file: buildings, column: OVERALL_BUILDING_CONDITION_2015, op: "==", value: "Poor"}
+    source: "GUIDE p.5-6 (Statutory Priorities 1-8, M.G.L. c. 70B s.8); CMR 2.02 definition of Statement of Interest (PDF p.7)"
+    assumption: true
+    data_note: >
+      Indicators (thresholds are team assumptions):
+      SP1 = roof, exterior walls, fire alarm or sprinklers rated 5 Critical with URGENCY 'Immediate';
+      SP2 = SY2026 enrollment > design capacity;
+      SP4 = projected SY2031 enrollment > design capacity;
+      SP5 = 2+ of roof, windows/doors, boiler, heating distribution, ventilation rated Poor/Critical;
+      SP7 = BuildBPS 2015 overall building condition 'Poor'.
+      SP3 (accreditation) and SP6/SP8 are not in our data.
+    required: true
+
+# Programs: which rule groups decide each program. COMMON rules apply to all.
+programs:
+  ARP_ROOF: [COMMON, ARP, ARP_ROOF]
+  ARP_WINDOWS_DOORS: [COMMON, ARP, ARP_WINDOWS_DOORS]
+  ARP_HEAT_PUMP: [COMMON, ARP, ARP_HEAT_PUMP]
+  CORE: [COMMON, CORE]
+
+# ---------------------------------------------------------------------------
+# Phase 3: capital plan matching, money, priority
+# ---------------------------------------------------------------------------
+# Which project scope (classified from FY27 title + description) fits which program.
+# Follows msba_scope above. boiler / hvac / other fit no MSBA program (boilers left ARP in 2025).
+scope_to_program:
+  roof: ARP_ROOF
+  windows_doors: ARP_WINDOWS_DOORS
+  heat_pump: ARP_HEAT_PUMP
+  renovation: CORE
+  new_construction: CORE
+scope_to_program_source: "msba_scope (RT25 slides 18-19; GUIDE p.33)"
+
+capital_plan:
+  department: "Boston Public Schools"
+  match_confidence_headline: 85      # BUILD_PLAN.md Phase 3
+  match_confidence_verify: 60        # BUILD_PLAN.md Phase 3
+  tie_window_points: 3               # team assumption: 2+ buildings within 3 points -> verify, never headline
+  already_msba_sub_categories: ["MSBA SOGR", "MSBA Core"]
+  already_msba_title_prefix: "ARP "
+  already_msba_source: "Capital plan rows with sub_category 'MSBA SOGR'/'MSBA Core' or titles starting 'ARP 20xx:' are the city share of projects already in MSBA programs, so no money is left on the table there."
+  split_multi_school_budget: true
+  split_source: "Team assumption: a project at N schools carries its full total_budget on each row (column_map.md). We divide by N so the headline does not double-count. Set false to give each school the full amount."
+  split_assumption: true
+  description_sites: "For rows with no location, school names are read from the first sentence of the description ('... at A, B, and C'). Later sentences ('Future phases may include ...') are not current scope."
+
+money:
+  reimbursement_rate_low: 0.55
+  reimbursement_rate_high: 0.55
+  rate_source: "SIMULATED_district_context.json msba_assumptions_sim.reimbursement_rate_assumed = 0.55 (single value; real rates are set per district by formula, 963 CMR 2.00)"
+  rate_assumption: true
+  range_method: >
+    low  = rate_low  x min(allocated plan amount, SIMULATED replacement cost of the MSBA-eligible systems in scope)
+    high = rate_high x allocated plan amount
+    The low end assumes only the eligible system work is reimbursable. The high end assumes the whole allocated amount is.
+    For CORE scope there is no system cost cap, so low = rate_low x amount.
+    If the plan has no usable amount: the SIMULATED_cost_options.csv range for that building
+    (ARP option for ARP scopes, 'Renovate in place' for CORE), marked "from cost options".
+  label: "estimate from simulated assumptions"
+
+# Slippage across the FY24-FY27 capital plans (Phase 8). BPS projects matched by project_number
+# (stable across years). The plans have no schedule dates, so "moved later" is read from status and budget.
+slippage:
+  status_stage: {"New Project": 0, "To Be Scheduled": 1, "Study Underway": 2, "In Design": 3, "In Construction": 4}
+  grew_pct: 10          # budget up >= 10% from one plan to the next
+  scaled_back_pct: 50   # budget down >= 50% while not yet in construction -> deferred / scaled back
+  stuck_plans: 3        # same pre-construction status in 3+ plans in a row
+  source: "Team assumptions (BUILD_PLAN.md Phase 8). Statuses 'Annual Program' and 'Implementation Underway' have no stage."
+  assumption: true
+
+# Priority score (0-100). Team assumptions; each part is 0-1 before weighting.
+priority_weights:
+  condition_severity: 0.35   # worst CONDITION_1_TO_5 among roof, windows/doors, boiler, heating, ventilation: (c-1)/4
+  work_orders: 0.25          # roof+window+boiler+heating+ventilation tickets since Dec 2021 / max across buildings
+  enrollment_vs_capacity: 0.15  # min(SY2026 enrollment / capacity, 1): fuller schools serve more students
+  money_on_table: 0.25       # 1 if the building has a Money on the Table project
+priority_weights_source: "Team assumptions (BUILD_PLAN.md Phase 3)"
+priority_weights_assumption: true

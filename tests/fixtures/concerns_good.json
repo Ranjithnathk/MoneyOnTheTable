@@ -1,0 +1,22 @@
+{
+  "produced_by": "TEST FIXTURE (hand-transcribed by Claude Code from the minutes; not Grok Bot output)",
+  "source_label": "SIMULATED",
+  "created_on": "2026-12-05",
+  "concerns": [
+    {"file": "facilities_subcommittee_2025-01-15.pdf", "meeting_date": "2025-01-15",
+     "school_name_as_written": "TechBoston Academy", "address_as_written": "9 Peacevale Rd Dorchester, MA 02124",
+     "building_id": null, "speaker_role": "staff", "topic": "heating",
+     "concern_summary": "Staff reported early dismissals on two days after an overnight boiler failure, the third winter with boiler outages.",
+     "quote": "dismissed students early on two days after the boiler failed overnight"},
+    {"file": "facilities_subcommittee_2025-01-15.pdf", "meeting_date": "2025-01-15",
+     "school_name_as_written": "Quincy, Josiah Elementary", "address_as_written": "885 Washington St Boston, MA 02111",
+     "building_id": null, "speaker_role": "parent", "topic": "heating",
+     "concern_summary": "Parents report upper-floor classrooms cold all winter while the first floor is overheated, and ask for boiler replacement.",
+     "quote": "the boiler must be broken again"},
+    {"file": "facilities_subcommittee_2025-01-15.pdf", "meeting_date": "2025-01-15",
+     "school_name_as_written": "O'Bryant, John D. School of Mathematics & Science", "address_as_written": null,
+     "building_id": null, "speaker_role": "staff", "topic": "capacity_enrollment",
+     "concern_summary": "Staff reported the school is enrolling well above design capacity and using modular classrooms.",
+     "quote": "enrolling well above its design capacity and is using modular classrooms"}
+  ]
+}

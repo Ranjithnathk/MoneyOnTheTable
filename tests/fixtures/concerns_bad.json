@@ -1,0 +1,32 @@
+{
+  "produced_by": "TEST FIXTURE (deliberately broken records; not Grok Bot output)",
+  "source_label": "SIMULATED",
+  "created_on": "2026-12-05",
+  "concerns": [
+    {"file": "facilities_subcommittee_2025-01-15.pdf", "meeting_date": "2025-01-15", "school_name_as_written": "Springfield Central High",
+     "address_as_written": null, "building_id": null, "speaker_role": "parent", "topic": "heating",
+     "concern_summary": "School that is not a BPS building.", "quote": null},
+    {"file": "facilities_subcommittee_2031-01-01.pdf", "meeting_date": "2031-01-01", "school_name_as_written": "TechBoston Academy",
+     "address_as_written": null, "building_id": null, "speaker_role": "staff", "topic": "heating",
+     "concern_summary": "Unknown minutes file.", "quote": null},
+    {"file": "facilities_subcommittee_2025-01-15.pdf", "meeting_date": "2025-01-15", "school_name_as_written": "TechBoston Academy",
+     "address_as_written": null, "building_id": null, "speaker_role": "staff", "topic": "heating",
+     "concern_summary": "Quote too long.",
+     "quote": "Staff reported that TechBoston Academy dismissed students early on two days after the boiler failed overnight"},
+    {"file": "facilities_subcommittee_2025-01-15.pdf", "meeting_date": "2025-01-15", "school_name_as_written": "TechBoston Academy",
+     "address_as_written": null, "building_id": null, "speaker_role": "parent", "topic": "heating",
+     "concern_summary": "Has an extra name field.", "quote": null, "speaker_name": "<a person's name>"},
+    {"file": "facilities_subcommittee_2025-01-15.pdf", "meeting_date": "2025-01-15", "school_name_as_written": "TechBoston Academy",
+     "address_as_written": null, "building_id": null, "speaker_role": "mom", "topic": "heating",
+     "concern_summary": "Role not in the allowed list.", "quote": null},
+    {"file": "facilities_subcommittee_2025-01-15.pdf", "meeting_date": "2025-01-15", "school_name_as_written": "TechBoston Academy",
+     "address_as_written": null, "building_id": null, "speaker_role": "parent", "topic": "heating",
+     "concern_summary": "Mr. Example said the heat was off.", "quote": null},
+    {"file": "facilities_subcommittee_2025-01-15.pdf", "meeting_date": "2025-01-15", "school_name_as_written": "TechBoston Academy",
+     "address_as_written": null, "building_id": null, "speaker_role": "staff", "topic": "heating",
+     "concern_summary": "Quote that is not in the minutes (kept, quote removed).", "quote": "the heat has been off since October"},
+    {"file": "facilities_subcommittee_2025-01-15.pdf", "meeting_date": "2025-01-15", "school_name_as_written": "TechBoston Academy",
+     "address_as_written": null, "building_id": null, "speaker_role": "staff",
+     "concern_summary": "Missing topic.", "quote": null}
+  ]
+}

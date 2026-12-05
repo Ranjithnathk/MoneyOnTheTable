@@ -1,0 +1,8 @@
+.env
+.venv/
+cache/*
+!cache/fca_normalized.json
+!cache/concerns.json
+exports/
+__pycache__/
+*.pyc

@@ -1,0 +1,24 @@
+{
+  "produced_by": "TEST FIXTURE (deliberately broken records; not Grok Bot output)",
+  "source_label": "SIMULATED",
+  "created_on": "2026-12-05",
+  "reports": [
+    {"file": "BPS-049_consultant_A_2099-01-01.pdf", "building_id": "BPS-049", "firm": "x", "consultant": "A",
+     "site_visit_date": "2099-01-01", "rating_scale": "1-5", "findings": []},
+    {"file": "BPS-049_consultant_A_2024-10-17.pdf", "building_id": "BPS-055", "firm": "x", "consultant": "A",
+     "site_visit_date": "2024-10-17", "rating_scale": "1-5", "findings": []},
+    {"file": "BPS-007_consultant_B_2024-03-13.pdf", "building_id": "BPS-999", "firm": "x", "consultant": "B",
+     "site_visit_date": "2024-03-13", "rating_scale": "Good / Fair / Poor / Failed", "findings": []},
+    {"file": "BPS-022A_consultant_C_2025-02-06.pdf", "building_id": "BPS-022A", "firm": "x", "consultant": "A",
+     "site_visit_date": "2025-02-06", "rating_scale": "%", "findings": []},
+    {"file": "BPS-049_consultant_A_2024-10-17.pdf", "building_id": "BPS-049", "firm": "x", "consultant": "A",
+     "site_visit_date": "2024-10-17", "rating_scale": "1-5 scale",
+     "findings": [
+       {"system": "Roofing", "original_rating": "4", "normalized_1_to_5": 4, "conversion_reason": "bad system name"},
+       {"system": "Roof", "original_rating": "4", "normalized_1_to_5": 7, "conversion_reason": "out of range"},
+       {"system": "Cooling", "original_rating": "5", "normalized_1_to_5": 3.5, "conversion_reason": "not an integer"},
+       {"system": "Lighting", "original_rating": "2", "normalized_1_to_5": 4, "conversion_reason": "Consultant A mismatch: warning, not rejection"},
+       {"system": "Lighting", "original_rating": "2", "normalized_1_to_5": 2, "conversion_reason": "duplicate system"}
+     ]}
+  ]
+}
