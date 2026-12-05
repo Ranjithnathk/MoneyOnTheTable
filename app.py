@@ -468,7 +468,7 @@ def _act(bid: str, action: str, evidence: list, school: str):
     text = st.session_state.get(f"draft_{bid}", "")
     reviewer = st.session_state.get("reviewer", "")
     note = st.session_state.get(f"note_{bid}", "")
-    res = validator.validate(text, evidence, bid, school)
+    res = validator.validate(text, evidence, bid, school, soi.pack_code({'building_id': bid, 'evidence': evidence}))
     try:
         if action == "save_draft":
             audit.save_draft(bid, text, "grok_bot", res, "draft")
@@ -499,7 +499,8 @@ def soi_section(c: dict):
     pack = soi.evidence_pack_md(c)
     st.download_button("1 · Export evidence pack", pack, file_name=f"evidence_{bid}.md", mime="text/markdown",
                        on_click=soi.export_pack, args=(c,), key=f"dl_{bid}", type="primary")
-    st.caption(f"Also saved to exports/evidence_{bid}.md. Attach it to the Grok Bot and send \"Draft the SOI.\"")
+    st.caption(f"Pack code **{soi.pack_code(c)}**. Also saved to exports/evidence_{bid}.md. Send the Grok Bot the file, the pasted text, "
+               f"or the GitHub link {soi.RAW_BASE}/evidence_{bid}.md (after pushing evidence_packs/). The draft must start with the pack code.")
     with st.expander("Preview evidence pack"):
         st.code(pack, language="markdown")
 
@@ -522,7 +523,7 @@ def soi_section(c: dict):
         return
 
     # 3. Validate (live, plain Python)
-    res = validator.validate(text, c["evidence"], bid, school)
+    res = validator.validate(text, c["evidence"], bid, school, soi.pack_code(c))
     st.markdown("**3 · Validation**")
     if res["overall"] == "PASS":
         st.success(f"PASS: {res['summary']} · {res['word_count']} words")

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from src import audit
 from src.db import REPO_ROOT
-from src.soi import export_pack
+from src.soi import export_pack, pack_code
 from src.validator import validate
 
 BID = "BPS-055"
@@ -89,10 +89,14 @@ def main() -> None:
 
     print("\n" + "=" * 90 + "\n2. VALIDATOR\n" + "=" * 90)
     ev = c["evidence"]
+    code = pack_code(c)
+    valid = f"{code}\n\n{VALID}"
     show("Draft with an uncited sentence, an invented number and an unknown tag",
          validate(BAD, ev, BID, c["school_name"]))
     show("Format edge cases (tag before period, list numbering, [E38, E40])", validate(EDGE, ev, BID, c["school_name"]))
-    good = validate(VALID, ev, BID, c["school_name"])
+    good = validate(valid, ev, BID, c["school_name"], code)
+    show("Same valid draft but with NO pack code (bot did not read the pack)", validate(VALID, ev, BID, c["school_name"], code))
+    show("Same valid draft with an OLD pack code", validate(valid.replace(code, code[:-6] + "000000"), ev, BID, c["school_name"], code))
     show("Valid bot-style draft (title, headings, unused-evidence list, disclaimer)", good)
 
     print("\n" + "=" * 90 + "\n3. APPROVE (temporary audit log; the real one is cache/audit_log.csv)\n" + "=" * 90)

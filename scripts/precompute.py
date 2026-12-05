@@ -92,10 +92,13 @@ def main() -> list[dict]:
     from src.soi import export_pack
     top5 = sorted((c for c in candidates if c["programs"]), key=lambda c: -c["priority_score"])[:5]  # eligible only
     packs = [export_pack(c).name for c in top5]
+    from src.soi import publish_packs
+    published = publish_packs(candidates)
     report(candidates, sites)
     flagged = [r for r in slip if r["flags"]]
     print(f"Slippage FY24-27: {len(slip)} BPS projects, {len(flagged)} flagged -> cache/slippage.json")
     print(f"Evidence packs for the top 5 eligible buildings: {', '.join(packs)} (in exports/)")
+    print(f"Published {len(published)} evidence packs to evidence_packs/ (commit + push for the Grok Bot)")
     return candidates
 
 

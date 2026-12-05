@@ -82,7 +82,26 @@ def split_sentences(para: str) -> list[str]:
     return out
 
 
-def validate(draft: str, evidence: list[dict], building_id: str = "", school_name: str = "") -> dict:
+PACK_LINE = re.compile(r"PACK\s+(BPS-\d+[A-Z]?)\s+v([0-9a-f]{6})", re.I)
+
+
+def check_pack_code(draft: str, expected: str | None) -> tuple[bool | None, str]:
+    """The bot must start its draft with the pack's version line. Catches a stale or failed read."""
+    if not expected:
+        return None, "no pack code to check"
+    m = PACK_LINE.search(draft)
+    if not m:
+        return False, (f"pack code missing: the draft must start with '{expected}' (proves the bot read the "
+                       "current evidence pack)")
+    found = f"PACK {m.group(1).upper()} v{m.group(2).lower()}"
+    if found != expected:
+        return False, (f"pack code '{found}' does not match the current pack '{expected}': the bot read an "
+                       "old or different pack; re-export / push and draft again")
+    return True, f"pack code {found} matches"
+
+
+def validate(draft: str, evidence: list[dict], building_id: str = "", school_name: str = "",
+             pack_code: str | None = None) -> dict:
     ev = {e["id"]: e for e in evidence}
     allowed_all: set[str] = set()
     allowed_by_id: dict[str, set[str]] = {}
@@ -103,6 +122,9 @@ def validate(draft: str, evidence: list[dict], building_id: str = "", school_nam
         if not ln.strip():
             continue
         clean = _clean_line(ln)
+        if PACK_LINE.search(clean) and not tags_in(clean):
+            items.append({"text": clean, "kind": "pack code", "passed": None, "reasons": [], "tags": []})
+            continue
         if _is_heading(ln):
             items.append({"text": clean, "kind": "heading", "passed": None, "reasons": [], "tags": []})
             continue
@@ -144,10 +166,16 @@ def validate(draft: str, evidence: list[dict], building_id: str = "", school_nam
     if sentences and missing_sections:
         warnings.append(f"section headings not found: {', '.join(missing_sections)}")
     n_fail = sum(1 for s in sentences if not s["passed"])
-    overall = "PASS" if sentences and n_fail == 0 else "FAIL"
+    code_ok, code_msg = check_pack_code(body_text, pack_code)
+    overall = "PASS" if sentences and n_fail == 0 and code_ok is not False else "FAIL"
+    summary = f"{len(sentences)} sentences checked, {n_fail} failed" if sentences else "no sentences found"
+    if code_ok is False:
+        summary += "; " + code_msg
     return {
         "overall": overall,
-        "summary": (f"{len(sentences)} sentences checked, {n_fail} failed" if sentences else "no sentences found"),
+        "pack_code_ok": code_ok,
+        "pack_code_message": code_msg,
+        "summary": summary,
         "items": items,
         "body_text": body_text,
         "appendix_text": "\n".join(appendix).strip(),
